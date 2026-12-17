@@ -1,0 +1,162 @@
+newman
+
+Пара · Расписание вуза
+
+→ Без JWT
+  GET http://127.0.0.1:3036/api/lessons [401 Unauthorized, 305B, 11ms]
+  ✓  HTTP 401
+
+→ Вход — student
+  POST http://127.0.0.1:3036/api/auth/login [201 Created, 560B, 32ms]
+  ✓  HTTP 201
+  ✓  Роль
+  ✓  Две группы
+  ✓  Два направления
+
+→ Вход — teacher
+  POST http://127.0.0.1:3036/api/auth/login [201 Created, 589B, 24ms]
+  ✓  HTTP 201
+  ✓  Роль
+
+→ Вход — dispatcher
+  POST http://127.0.0.1:3036/api/auth/login [201 Created, 570B, 24ms]
+  ✓  HTTP 201
+  ✓  Роль
+
+→ Справочники
+  GET http://127.0.0.1:3036/api/catalog [200 OK, 1.62kB, 4ms]
+  ✓  HTTP 200
+  ✓  Аудитории
+  ✓  Направления
+
+→ Поиск и пагинация
+  GET http://127.0.0.1:3036/api/lessons?q=данных&groupId=1&size=1&page=1 [200 OK, 728B, 9ms]
+  ✓  HTTP 200
+  ✓  Фильтр
+
+→ Запрет для студента
+  POST http://127.0.0.1:3036/api/lessons [403 Forbidden, 337B, 2ms]
+  ✓  HTTP 403
+
+→ Запрет для преподавателя
+  POST http://127.0.0.1:3036/api/lessons [403 Forbidden, 337B, 1ms]
+  ✓  HTTP 403
+
+→ Время в обратном порядке
+  POST http://127.0.0.1:3036/api/lessons [400 Bad Request, 324B, 1ms]
+  ✓  HTTP 400
+
+→ Некорректная дата
+  POST http://127.0.0.1:3036/api/lessons [400 Bad Request, 303B, 2ms]
+  ✓  HTTP 400
+
+→ Конфликт — roomId
+  POST http://127.0.0.1:3036/api/lessons [409 Conflict, 308B, 3ms]
+  ✓  HTTP 409
+  ✓  Причина
+
+→ Конфликт — groupId
+  POST http://127.0.0.1:3036/api/lessons [409 Conflict, 317B, 2ms]
+  ✓  HTTP 409
+  ✓  Причина
+
+→ Конфликт — teacherId
+  POST http://127.0.0.1:3036/api/lessons [409 Conflict, 331B, 2ms]
+  ✓  HTTP 409
+  ✓  Причина
+
+→ Новая пара
+  POST http://127.0.0.1:3036/api/lessons [201 Created, 377B, 2ms]
+  ✓  HTTP 201
+
+→ Конфликт при переносе
+  PUT http://127.0.0.1:3036/api/lessons/16 [409 Conflict, 331B, 3ms]
+  ✓  HTTP 409
+
+→ Изменение времени
+  PUT http://127.0.0.1:3036/api/lessons/16 [200 OK, 372B, 2ms]
+  ✓  HTTP 200
+
+→ Удаление тестовой пары
+  DELETE http://127.0.0.1:3036/api/lessons/16 [200 OK, 242B, 2ms]
+  ✓  HTTP 200
+
+→ Все группы студента
+  GET http://127.0.0.1:3036/api/lessons?mine=true [200 OK, 4kB, 6ms]
+  ✓  HTTP 200
+  ✓  Личное расписание
+
+→ Одно направление
+  GET http://127.0.0.1:3036/api/lessons?mine=true&programId=2 [200 OK, 1.61kB, 5ms]
+  ✓  HTTP 200
+  ✓  Три занятия
+
+→ Состав групп скрыт от студента
+  GET http://127.0.0.1:3036/api/students [403 Forbidden, 337B, 1ms]
+  ✓  HTTP 403
+
+→ Состав групп диспетчеру
+  GET http://127.0.0.1:3036/api/students [200 OK, 317B, 2ms]
+  ✓  HTTP 200
+  ✓  Группы студента
+
+→ Загрузка PDF
+  POST http://127.0.0.1:3036/api/lessons/1/files (node:50919) [DEP0044] DeprecationWarning: The `util.isArray` API is deprecated. Please use `Array.isArray()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[201 Created, 372B, 9ms]
+  ✓  HTTP 201
+  ✓  Метаданные PDF
+
+→ Вторая пара с тем же PDF
+  POST http://127.0.0.1:3036/api/lessons/5/files/1 [201 Created, 265B, 2ms]
+  ✓  HTTP 201
+
+→ Запрет дублирования
+  POST http://127.0.0.1:3036/api/lessons/5/files/1 [409 Conflict, 307B, 2ms]
+  ✓  HTTP 409
+
+→ Использование файла
+  GET http://127.0.0.1:3036/api/files [200 OK, 372B, 2ms]
+  ✓  HTTP 200
+  ✓  Две связи
+
+→ Удаление используемого файла запрещено
+  DELETE http://127.0.0.1:3036/api/files/1 [409 Conflict, 343B, 2ms]
+  ✓  HTTP 409
+
+→ Отсоединение от первой пары
+  DELETE http://127.0.0.1:3036/api/lessons/1/files/1 [200 OK, 241B, 2ms]
+  ✓  HTTP 200
+
+→ Скачивание из второй пары
+  GET http://127.0.0.1:3036/api/lessons/5/files/1 [200 OK, 969B, 3ms]
+  ✓  HTTP 200
+  ✓  Тип PDF
+
+→ Отсоединение от второй пары
+  DELETE http://127.0.0.1:3036/api/lessons/5/files/1 [200 OK, 241B, 2ms]
+  ✓  HTTP 200
+
+→ Очистка материалов
+  DELETE http://127.0.0.1:3036/api/files/1 [200 OK, 241B, 3ms]
+  ✓  HTTP 200
+
+┌─────────────────────────┬─────────────────┬─────────────────┐
+│                         │        executed │          failed │
+├─────────────────────────┼─────────────────┼─────────────────┤
+│              iterations │               1 │               0 │
+├─────────────────────────┼─────────────────┼─────────────────┤
+│                requests │              30 │               0 │
+├─────────────────────────┼─────────────────┼─────────────────┤
+│            test-scripts │              30 │               0 │
+├─────────────────────────┼─────────────────┼─────────────────┤
+│      prerequest-scripts │               0 │               0 │
+├─────────────────────────┼─────────────────┼─────────────────┤
+│              assertions │              47 │               0 │
+├─────────────────────────┴─────────────────┴─────────────────┤
+│ total run duration: 442ms                                   │
+├─────────────────────────────────────────────────────────────┤
+│ total data received: 10.25kB (approx)                       │
+├─────────────────────────────────────────────────────────────┤
+│ average response time: 5ms [min: 1ms, max: 32ms, s.d.: 7ms] │
+└─────────────────────────────────────────────────────────────┘

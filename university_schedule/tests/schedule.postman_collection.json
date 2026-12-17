@@ -1,0 +1,859 @@
+{
+  "info": {
+    "name": "Пара · Расписание вуза",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:3036/api"
+    }
+  ],
+  "item": [
+    {
+      "name": "Без JWT",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/lessons",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\",()=>pm.response.to.have.status(401));",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Вход — student",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"student@example.test\",\n  \"password\": \"Schedule2026!\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+              "pm.test(\"Роль\",()=>pm.expect(pm.response.json().user.role).to.eql(\"student\")); pm.collectionVariables.set(\"student\",pm.response.json().token);",
+              "pm.test(\"Две группы\",()=>pm.expect(pm.response.json().user.groupIds).to.eql([1,2]));",
+              "pm.test(\"Два направления\",()=>pm.expect(pm.response.json().user.programIds).to.eql([1,2]));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Вход — teacher",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"teacher@example.test\",\n  \"password\": \"Schedule2026!\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+              "pm.test(\"Роль\",()=>pm.expect(pm.response.json().user.role).to.eql(\"teacher\")); pm.collectionVariables.set(\"teacher\",pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Вход — dispatcher",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"dispatcher@example.test\",\n  \"password\": \"Schedule2026!\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+              "pm.test(\"Роль\",()=>pm.expect(pm.response.json().user.role).to.eql(\"dispatcher\")); pm.collectionVariables.set(\"dispatcher\",pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Справочники",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/catalog",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{teacher}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+              "pm.test(\"Аудитории\",()=>pm.expect(pm.response.json().rooms.length).above(0));",
+              "pm.test(\"Направления\",()=>pm.expect(pm.response.json().programs.length).to.eql(2));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Поиск и пагинация",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/lessons?q=данных&groupId=1&size=1&page=1",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{student}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+              "pm.test(\"Фильтр\",()=>pm.expect(pm.response.json().items[0].groupId).to.eql(1));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Запрет для студента",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/lessons",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{student}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"date\": \"2026-12-14\",\n  \"startMinute\": 560,\n  \"endMinute\": 620,\n  \"groupId\": 3,\n  \"teacherId\": 3,\n  \"roomId\": 3,\n  \"subjectId\": 1,\n  \"kind\": \"Лекция\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\",()=>pm.response.to.have.status(403));",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Запрет для преподавателя",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/lessons",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{teacher}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"date\": \"2026-12-14\",\n  \"startMinute\": 560,\n  \"endMinute\": 620,\n  \"groupId\": 3,\n  \"teacherId\": 3,\n  \"roomId\": 3,\n  \"subjectId\": 1,\n  \"kind\": \"Лекция\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\",()=>pm.response.to.have.status(403));",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Время в обратном порядке",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/lessons",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dispatcher}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"date\": \"2026-12-14\",\n  \"startMinute\": 560,\n  \"endMinute\": 100,\n  \"groupId\": 3,\n  \"teacherId\": 3,\n  \"roomId\": 3,\n  \"subjectId\": 1,\n  \"kind\": \"Лекция\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Некорректная дата",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/lessons",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dispatcher}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"date\": \"2026-02-30\",\n  \"startMinute\": 560,\n  \"endMinute\": 620,\n  \"groupId\": 3,\n  \"teacherId\": 3,\n  \"roomId\": 3,\n  \"subjectId\": 1,\n  \"kind\": \"Лекция\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Конфликт — roomId",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/lessons",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dispatcher}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"date\": \"2026-12-14\",\n  \"startMinute\": 560,\n  \"endMinute\": 620,\n  \"groupId\": 3,\n  \"teacherId\": 3,\n  \"roomId\": 1,\n  \"subjectId\": 1,\n  \"kind\": \"Лекция\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\",()=>pm.response.to.have.status(409));",
+              "pm.test(\"Причина\",()=>pm.expect(pm.response.json().message).to.include(\"Аудитория\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Конфликт — groupId",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/lessons",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dispatcher}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"date\": \"2026-12-14\",\n  \"startMinute\": 560,\n  \"endMinute\": 620,\n  \"groupId\": 1,\n  \"teacherId\": 3,\n  \"roomId\": 3,\n  \"subjectId\": 1,\n  \"kind\": \"Лекция\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\",()=>pm.response.to.have.status(409));",
+              "pm.test(\"Причина\",()=>pm.expect(pm.response.json().message).to.include(\"группы\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Конфликт — teacherId",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/lessons",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dispatcher}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"date\": \"2026-12-14\",\n  \"startMinute\": 560,\n  \"endMinute\": 620,\n  \"groupId\": 3,\n  \"teacherId\": 1,\n  \"roomId\": 3,\n  \"subjectId\": 1,\n  \"kind\": \"Лекция\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\",()=>pm.response.to.have.status(409));",
+              "pm.test(\"Причина\",()=>pm.expect(pm.response.json().message).to.include(\"преподавателя\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Новая пара",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/lessons",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dispatcher}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"date\": \"2026-12-14\",\n  \"startMinute\": 560,\n  \"endMinute\": 620,\n  \"groupId\": 3,\n  \"teacherId\": 3,\n  \"roomId\": 3,\n  \"subjectId\": 1,\n  \"kind\": \"Лекция\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"lessonId\",pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Конфликт при переносе",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/lessons/{{lessonId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dispatcher}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"date\": \"2026-12-14\",\n  \"startMinute\": 560,\n  \"endMinute\": 620,\n  \"groupId\": 3,\n  \"teacherId\": 1,\n  \"roomId\": 3,\n  \"subjectId\": 1,\n  \"kind\": \"Лекция\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\",()=>pm.response.to.have.status(409));",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Изменение времени",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/lessons/{{lessonId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dispatcher}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"date\": \"2026-12-14\",\n  \"startMinute\": 560,\n  \"endMinute\": 630,\n  \"groupId\": 3,\n  \"teacherId\": 3,\n  \"roomId\": 3,\n  \"subjectId\": 1,\n  \"kind\": \"Лекция\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Удаление тестовой пары",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/lessons/{{lessonId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dispatcher}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+              "pm.collectionVariables.unset(\"lessonId\");"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Все группы студента",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/lessons?mine=true",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{student}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+              "pm.test(\"Личное расписание\",()=>pm.expect(pm.response.json().total).to.eql(9));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Одно направление",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/lessons?mine=true&programId=2",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{student}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+              "pm.test(\"Три занятия\",()=>pm.expect(pm.response.json().total).to.eql(3));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Состав групп скрыт от студента",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/students",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{student}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\",()=>pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Состав групп диспетчеру",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/students",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dispatcher}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+              "pm.test(\"Группы студента\",()=>pm.expect(pm.response.json().find(s=>s.id===6).groupIds).to.eql([1,2]));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Загрузка PDF",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/lessons/1/files",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{teacher}}"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "file",
+              "type": "file",
+              "src": "tests/example.pdf",
+              "contentType": "application/pdf"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"fileId\", pm.response.json().id);",
+              "pm.test(\"Метаданные PDF\",()=>pm.expect(pm.response.json().fileType).to.eql(\"application/pdf\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Вторая пара с тем же PDF",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/lessons/5/files/{{fileId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{teacher}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Запрет дублирования",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/lessons/5/files/{{fileId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{teacher}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\",()=>pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Использование файла",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/files",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dispatcher}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+              "pm.test(\"Две связи\",()=>pm.expect(pm.response.json().find(f=>f.id==pm.collectionVariables.get(\"fileId\")).lessonCount).to.eql(2));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Удаление используемого файла запрещено",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/files/{{fileId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dispatcher}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\",()=>pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Отсоединение от первой пары",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/lessons/1/files/{{fileId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{teacher}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Скачивание из второй пары",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/lessons/5/files/{{fileId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{student}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+              "pm.test(\"Тип PDF\",()=>pm.response.to.have.header(\"Content-Type\",\"application/pdf\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Отсоединение от второй пары",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/lessons/5/files/{{fileId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{teacher}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Очистка материалов",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/files/{{fileId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dispatcher}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

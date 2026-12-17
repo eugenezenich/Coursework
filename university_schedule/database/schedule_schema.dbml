@@ -1,0 +1,83 @@
+Project university_schedule {
+  database_type: 'PostgreSQL'
+  Note: 'Студенты и преподаватели находятся в users. Триггеры SQL проверяют соответствие ролей связям, EXCLUDE запрещает накладки.'
+}
+Table study_programs {
+  id integer [pk, increment]
+  name varchar(100) [not null, unique]
+}
+Table student_groups {
+  id integer [pk, increment]
+  name varchar(100) [not null, unique]
+  programId integer [not null]
+  indexes {
+    programId
+  }
+}
+Table rooms {
+  id integer [pk, increment]
+  name varchar(100) [not null, unique]
+  capacity integer [not null]
+}
+Table subjects {
+  id integer [pk, increment]
+  name varchar(100) [not null, unique]
+}
+Table student_group_memberships {
+  studentId integer [not null]
+  groupId integer [not null]
+  indexes {
+    (studentId, groupId) [pk]
+    groupId
+  }
+}
+Table users {
+  id integer [pk, increment]
+  email varchar(120) [unique]
+  passwordHash varchar(200)
+  name varchar(100) [not null]
+  role varchar(15) [not null, default: 'student']
+}
+Table lessons {
+  id integer [pk, increment]
+  date date [not null]
+  startMinute integer [not null]
+  endMinute integer [not null]
+  kind varchar(20) [not null]
+  groupId integer [not null]
+  teacherId integer [not null]
+  roomId integer [not null]
+  subjectId integer [not null]
+  indexes {
+    (date, startMinute)
+    (groupId, date, startMinute)
+    (teacherId, date, startMinute)
+    (roomId, date, startMinute)
+    subjectId
+  }
+}
+Table files {
+  id integer [pk, increment]
+  fileKey varchar(80) [not null, unique]
+  fileName varchar(255) [not null]
+  fileType varchar(50) [not null]
+  sizeBytes integer
+  uploadedAt timestamptz [default: `now()`]
+}
+Table lesson_files {
+  lessonId integer [not null]
+  fileId integer [not null]
+  indexes {
+    (lessonId, fileId) [pk]
+    fileId
+  }
+}
+Ref: student_group_memberships.studentId > users.id [delete: cascade]
+Ref: student_group_memberships.groupId > student_groups.id [delete: restrict]
+Ref: lessons.groupId > student_groups.id [delete: restrict]
+Ref: lessons.teacherId > users.id [delete: restrict]
+Ref: lessons.roomId > rooms.id [delete: restrict]
+Ref: lessons.subjectId > subjects.id [delete: restrict]
+Ref: lesson_files.lessonId > lessons.id [delete: cascade]
+Ref: lesson_files.fileId > files.id [delete: restrict]
+Ref: student_groups.programId > study_programs.id [delete: restrict]
